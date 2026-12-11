@@ -56,6 +56,8 @@ Exit codes:
 
 This is a deliberately strict **single-line dotenv subset**, not a shell interpreter or a full dotenv loader. Multiline quoted values are reported as invalid. Variable interpolation, command substitution, type checking, required/optional schemas and value equality checks are outside scope. Whitespace inside quotes counts as a non-empty value. On duplicates, the first definition is used and the duplicate remains a finding.
 
+Parsing stops at the first syntax error in each file. Later lines could be part of an unsupported multiline value and are not interpreted as key names. Keys parsed before the error remain available for comparison; keys defined later may therefore be reported as missing. Fix the syntax error and rerun before acting on comparison findings. Duplicate keys remain recoverable findings and do not stop parsing.
+
 ## Privacy and limits
 
 Values are read into memory to parse each selected file, then discarded from the parsed model. They are never included in reports or diagnostics. The program does not execute dotenv content, read process environment values or search for other files. It does not encrypt memory or erase allocations. Key names and line numbers are visible in reports and may themselves reveal information; review reports before sharing them. This tool is not a secret scanner or a security certification.

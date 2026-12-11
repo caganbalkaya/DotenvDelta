@@ -36,7 +36,7 @@ pub fn parse(input: &str, source: &'static str) -> Document {
         };
         let Some((key, value)) = text.split_once('=') else {
             doc.findings.push(invalid());
-            continue;
+            break;
         };
         let key = key.trim();
         let valid_key = !key.is_empty()
@@ -45,11 +45,13 @@ pub fn parse(input: &str, source: &'static str) -> Document {
             });
         if !valid_key {
             doc.findings.push(invalid());
-            continue;
+            break;
         }
         let Some(empty) = value_empty(value.trim()) else {
             doc.findings.push(invalid());
-            continue;
+            // Subsequent lines may belong to a malformed or unsupported multiline
+            // value. Do not reinterpret their contents as reportable key names.
+            break;
         };
         if doc.keys.contains_key(key) {
             doc.findings.push(Finding {
@@ -229,5 +231,25 @@ mod tests {
             json(&[]),
             "{\"schema_version\":1,\"passed\":true,\"finding_count\":0,\"findings\":[]}"
         );
+    }
+
+    #[test]
+    fn syntax_errors_stop_parsing_but_preserve_earlier_keys() {
+        for invalid in [
+            "BROKEN",
+            "1BAD=value",
+            "BROKEN=\"open",
+            "BROKEN='closed'junk",
+        ] {
+            let document = parse(
+                &format!("SAFE=ok\n{invalid}\nPRIVATE_SENTINEL=hidden\n"),
+                "env",
+            );
+            assert_eq!(document.keys.len(), 1);
+            assert!(document.keys.contains_key("SAFE"));
+            assert_eq!(document.findings.len(), 1);
+            assert_eq!(document.findings[0].line, Some(2));
+            assert!(!format!("{document:?}").contains("PRIVATE_SENTINEL"));
+        }
     }
 }

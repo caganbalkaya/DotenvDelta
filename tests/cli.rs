@@ -110,3 +110,34 @@ fn help_and_version() {
         assert!(String::from_utf8_lossy(&o.stdout).contains("1.0.0"));
     }
 }
+
+#[test]
+fn malformed_multiline_values_do_not_become_reported_keys() {
+    for quote in ["'", "\""] {
+        let input = format!(
+            "SAFE=ok\nMULTILINE={quote}first line\nPRIVATE_SENTINEL=hidden\n{quote}\nLATER=ok\n"
+        );
+        for malformed_template in [false, true] {
+            let f = if malformed_template {
+                Fixture::new(input.as_bytes(), b"SAFE=ok\n")
+            } else {
+                Fixture::new(b"SAFE=\n", input.as_bytes())
+            };
+            for flags in [&[][..], &["--json"][..], &["--json", "--allow-extra"][..]] {
+                let output = f.run(flags);
+                assert_eq!(output.status.code(), Some(1));
+                let report = String::from_utf8(output.stdout).unwrap();
+                assert!(report.contains("invalid_syntax"));
+                assert!(
+                    !report.contains("PRIVATE_SENTINEL"),
+                    "multiline value leaked as a key"
+                );
+                assert!(
+                    !report.contains("LATER"),
+                    "parsing must stop after ambiguous syntax"
+                );
+                assert!(output.stderr.is_empty());
+            }
+        }
+    }
+}
