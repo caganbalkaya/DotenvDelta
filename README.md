@@ -10,14 +10,28 @@ No third-party crates. No telemetry. No network calls. No file changes.
 
 Download and extract the [Windows package from Releases](https://github.com/caganbalkaya/DotenvDelta/releases/tag/v1.0.0). Run `start.bat` for a two-case demo using synthetic configuration files. No Rust installation is needed for the packaged executable.
 
-From your project directory:
+PowerShell does not search the current directory for executables. For the included demo, open PowerShell in the extracted package folder and use an explicit relative path:
 
 ```powershell
-dotenvdelta.exe
-dotenvdelta.exe --example .env.example --env .env.local
-dotenvdelta.exe --json > report.json
-dotenvdelta.exe --allow-extra
+.\dotenvdelta.exe --example .\examples\template.env --env .\examples\ready.env
 ```
+
+For your own dotenv files, either copy `dotenvdelta.exe` into your project folder and run the commands below there, or invoke the executable by its full path. No PATH changes are required.
+
+```powershell
+.\dotenvdelta.exe
+.\dotenvdelta.exe --example .env.example --env .env.local
+.\dotenvdelta.exe --json > report.json
+.\dotenvdelta.exe --allow-extra
+```
+
+If the extracted app is elsewhere, use PowerShell's call operator with a quoted executable path (replace the sample path):
+
+```powershell
+& 'C:\Tools\DotenvDelta\dotenvdelta.exe' --example .env.example --env .env
+```
+
+Input paths are resolved from your current working directory, not the executable's folder. If the app's directory is already on PATH, the bare `dotenvdelta.exe` command also works.
 
 Defaults: `.env.example` and `.env`, resolved relative to your current working directory. Every empty value in the actual file is a finding, including extra keys when `--allow-extra` is used. Blank template values are allowed. Template values are never compared with actual values.
 
