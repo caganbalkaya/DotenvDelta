@@ -6,7 +6,8 @@ jobs:
   check:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Pin a supported Intel macOS baseline instead of the moving latest label.
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
